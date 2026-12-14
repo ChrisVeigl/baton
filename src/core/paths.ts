@@ -33,13 +33,10 @@ export function getLocalPathContext(projectRoot: string): PathContext {
  * with portable placeholders.
  *
  * Replaces longest paths first to prevent partial matches.
- * Normalizes path separators to `/` in stored content.
+ * Normalizes separators to `/` within matched paths only, so other JSON
+ * escapes in the content are left untouched.
  */
 export function virtualizePaths(content: string, ctx: PathContext): string {
-	// Normalize backslashes to forward slashes for consistent matching
-	const normalizedContent =
-		sep === "\\" ? content.replace(/\\/g, "/") : content;
-
 	// Build replacement pairs, sorted by path length (longest first)
 	const replacements: [string, string][] = (
 		[
@@ -49,10 +46,13 @@ export function virtualizePaths(content: string, ctx: PathContext): string {
 		] as [string, string][]
 	).sort((a, b) => b[0].length - a[0].length);
 
-	let result = normalizedContent;
+	let result = content;
 	for (const [path, placeholder] of replacements) {
 		if (path) {
-			result = replacePathWithBoundary(result, path, placeholder);
+			result =
+				sep === "\\"
+					? replaceWindowsPathInJson(result, path, placeholder)
+					: replacePathWithBoundary(result, path, placeholder);
 		}
 	}
 
@@ -63,7 +63,7 @@ export function virtualizePaths(content: string, ctx: PathContext): string {
  * Expand placeholders in content: replace portable placeholders
  * with machine-local absolute paths.
  *
- * Expands to OS-native path separators.
+ * Expands to OS-native path separators, escaped for use inside JSON strings.
  */
 export function expandPaths(content: string, ctx: PathContext): string {
 	let result = content;
@@ -71,10 +71,10 @@ export function expandPaths(content: string, ctx: PathContext): string {
 	result = replaceAll(
 		result,
 		PLACEHOLDERS.PROJECT_ROOT,
-		toNativePath(ctx.projectRoot),
+		toJsonPath(ctx.projectRoot),
 	);
-	result = replaceAll(result, PLACEHOLDERS.HOME, toNativePath(ctx.home));
-	result = replaceAll(result, PLACEHOLDERS.TMP, toNativePath(ctx.tmp));
+	result = replaceAll(result, PLACEHOLDERS.HOME, toJsonPath(ctx.home));
+	result = replaceAll(result, PLACEHOLDERS.TMP, toJsonPath(ctx.tmp));
 
 	return result;
 }
@@ -94,6 +94,40 @@ function toNativePath(path: string): string {
 		return path.replace(/\//g, "\\");
 	}
 	return path;
+}
+
+/**
+ * Native path, escaped for insertion into a JSON string literal.
+ */
+function toJsonPath(path: string): string {
+	return JSON.stringify(toNativePath(path)).slice(1, -1);
+}
+
+/**
+ * Replace a Windows path in raw JSON text. Separators may be `/` or an
+ * escaped backslash. Normalizes separators in the rest of the path to `/`.
+ */
+function replaceWindowsPathInJson(
+	str: string,
+	path: string,
+	placeholder: string,
+): string {
+	const body = path
+		.split("/")
+		.map(escapeRegex)
+		.join("(?:/|\\\\\\\\)")
+		.replace(
+			/^([A-Za-z]):/,
+			(_, d: string) => `[${d.toLowerCase()}${d.toUpperCase()}]:`,
+		);
+	const regex = new RegExp(
+		`${body}(?=[/\\\\"\\s,}\\]]|$)((?:(?:/|\\\\\\\\)[^\\\\/:*?"<>|\\s]+)*)`,
+		"g",
+	);
+	return str.replace(
+		regex,
+		(_, rest: string) => placeholder + rest.replace(/\\\\/g, "/"),
+	);
 }
 
 /**
