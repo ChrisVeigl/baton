@@ -53,7 +53,7 @@ export async function writeCheckpoint(
 			);
 			await mkdir(toolResultsDir, { recursive: true });
 			for (const [filename, content] of session.toolResults) {
-				await writeFile(join(toolResultsDir, filename), content, "utf-8");
+				await writeFile(join(toolResultsDir, filename), content);
 			}
 		}
 	}
@@ -108,8 +108,8 @@ export async function readCheckpoint(
 async function readToolResults(
 	sessionsDir: string,
 	sessionId: string,
-): Promise<Map<string, string>> {
-	const results = new Map<string, string>();
+): Promise<Map<string, Buffer>> {
+	const results = new Map<string, Buffer>();
 	const toolResultsDir = join(sessionsDir, sessionId, "tool-results");
 
 	let entries: string[];
@@ -120,7 +120,7 @@ async function readToolResults(
 	}
 
 	for (const entry of entries) {
-		const content = await readFile(join(toolResultsDir, entry), "utf-8");
+		const content = await readFile(join(toolResultsDir, entry));
 		results.set(entry, content);
 	}
 

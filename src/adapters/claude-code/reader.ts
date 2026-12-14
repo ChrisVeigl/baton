@@ -6,7 +6,8 @@ import { encodeProjectDir, getClaudeProjectsDir } from "./paths.js";
 export interface SessionData {
 	sessionId: string;
 	jsonl: string;
-	toolResults: Map<string, string>;
+	/** Raw bytes: tool results can be binary (e.g. screenshots) */
+	toolResults: Map<string, Buffer>;
 }
 
 export interface ProjectData {
@@ -100,8 +101,8 @@ async function collectSessions(projectDir: string): Promise<SessionData[]> {
 async function collectToolResults(
 	projectDir: string,
 	sessionId: string,
-): Promise<Map<string, string>> {
-	const results = new Map<string, string>();
+): Promise<Map<string, Buffer>> {
+	const results = new Map<string, Buffer>();
 	const toolResultsDir = join(projectDir, sessionId, "tool-results");
 
 	let entries: string[];
@@ -115,7 +116,7 @@ async function collectToolResults(
 		const filePath = join(toolResultsDir, entry);
 		const fileStat = await stat(filePath);
 		if (fileStat.isFile()) {
-			const content = await readFile(filePath, "utf-8");
+			const content = await readFile(filePath);
 			results.set(entry, content);
 		}
 	}

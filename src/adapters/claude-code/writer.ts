@@ -49,7 +49,7 @@ export async function restoreProjectData(
 			);
 			await mkdir(toolResultsDir, { recursive: true });
 			for (const [filename, content] of session.toolResults) {
-				await writeFile(join(toolResultsDir, filename), content, "utf-8");
+				await writeFile(join(toolResultsDir, filename), content);
 			}
 		}
 	}

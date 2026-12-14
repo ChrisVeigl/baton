@@ -118,10 +118,10 @@ describe("collectProjectData", () => {
 
 		const data = await collectProjectData("/test/project");
 		expect(data.sessions[0].toolResults.size).toBe(2);
-		expect(data.sessions[0].toolResults.get("abc123.txt")).toBe(
+		expect(data.sessions[0].toolResults.get("abc123.txt")?.toString()).toBe(
 			"tool output",
 		);
-		expect(data.sessions[0].toolResults.get("def456.txt")).toBe(
+		expect(data.sessions[0].toolResults.get("def456.txt")?.toString()).toBe(
 			"more output",
 		);
 	});

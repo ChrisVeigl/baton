@@ -65,7 +65,7 @@ describe("writeCheckpoint", () => {
 	});
 
 	it("writes tool results", async () => {
-		const toolResults = new Map([["out.txt", "output data"]]);
+		const toolResults = new Map([["out.txt", Buffer.from("output data")]]);
 		const data: ProjectData = {
 			sessions: [{ sessionId: "s1", jsonl: "line\n", toolResults }],
 			memory: new Map(),
@@ -189,7 +189,7 @@ describe("readCheckpoint", () => {
 		await writeFile(join(toolDir, "out.txt"), "data", "utf-8");
 
 		const result = await readCheckpoint(projectDir);
-		expect(result!.sessions[0].toolResults.get("out.txt")).toBe("data");
+		expect(result!.sessions[0].toolResults.get("out.txt")?.toString()).toBe("data");
 	});
 
 	it("reads memory files", async () => {
@@ -205,7 +205,7 @@ describe("readCheckpoint", () => {
 	});
 
 	it("round-trips through write and read", async () => {
-		const toolResults = new Map([["out.txt", "tool data"]]);
+		const toolResults = new Map([["out.txt", Buffer.from("tool data")]]);
 		const memory = new Map([["MEMORY.md", "# Mem"]]);
 		const data: ProjectData = {
 			sessions: [
@@ -233,6 +233,6 @@ describe("readCheckpoint", () => {
 
 		const s1 = result!.sessions.find((s) => s.sessionId === "s1");
 		expect(s1!.jsonl).toBe('{"type":"user"}\n');
-		expect(s1!.toolResults.get("out.txt")).toBe("tool data");
+		expect(s1!.toolResults.get("out.txt")?.toString()).toBe("tool data");
 	});
 });

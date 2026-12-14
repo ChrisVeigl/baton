@@ -91,8 +91,8 @@ describe("restoreProjectData", () => {
 
 	it("writes tool-results to correct location", async () => {
 		const toolResults = new Map([
-			["abc123.txt", "tool output"],
-			["def456.txt", "more output"],
+			["abc123.txt", Buffer.from("tool output")],
+			["def456.txt", Buffer.from("more output")],
 		]);
 		const data: ProjectData = {
 			sessions: [
